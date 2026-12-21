@@ -1,38 +1,38 @@
 
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.database import Base, engine
-from app import models
+from app.api.routes import suppliers
+from app.core.database import engine
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    yield
 
 app = FastAPI(
     title="SupplyChain Sentinel API",
     description="AI-powered Supply Chain Risk Intelligence Platform",
     version="1.0.0",
-    lifespan=lifespan
 )
+
+
+# Register API routers
+app.include_router(suppliers.router)
+
 
 @app.get("/")
 def root():
     return {
         "message": "Welcome to SupplyChain Sentinel",
-        "status": "operational"
+        "status": "operational",
     }
+
 
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "service": "SupplyChain Sentinel Backend"
+        "service": "SupplyChain Sentinel Backend",
     }
+
 
 @app.get("/db-health")
 def database_health():
@@ -42,11 +42,11 @@ def database_health():
 
         return {
             "database": "connected",
-            "status": "healthy"
+            "status": "healthy",
         }
 
     except SQLAlchemyError:
         raise HTTPException(
             status_code=503,
-            detail="Database connection failed"
+            detail="Database connection failed",
         )
