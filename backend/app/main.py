@@ -2,6 +2,9 @@
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from app.api.routes import shipments
+from app.api.routes import shipment_items
+from app.api.routes import shipment_events
 
 from app.api.routes import suppliers, products
 from app.core.database import engine
@@ -15,6 +18,9 @@ app = FastAPI(
 # Register API routers
 app.include_router(suppliers.router)
 app.include_router(products.router)
+app.include_router(shipments.router)
+app.include_router(shipment_items.router)
+app.include_router(shipment_events.router)
 
 @app.get("/")
 def root():
