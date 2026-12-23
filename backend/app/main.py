@@ -2,12 +2,18 @@
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from app.api.routes import shipments
-from app.api.routes import shipment_items
-from app.api.routes import shipment_events
 
-from app.api.routes import suppliers, products
+from app.api.routes import (
+    shipments,
+    shipment_items,
+    shipment_events,
+    suppliers,
+    products,
+    predictions,
+)
+
 from app.core.database import engine
+
 
 app = FastAPI(
     title="SupplyChain Sentinel API",
@@ -15,12 +21,15 @@ app = FastAPI(
     version="1.0.0",
 )
 
+
 # Register API routers
 app.include_router(suppliers.router)
 app.include_router(products.router)
 app.include_router(shipments.router)
 app.include_router(shipment_items.router)
 app.include_router(shipment_events.router)
+app.include_router(predictions.router)
+
 
 @app.get("/")
 def root():
@@ -29,12 +38,14 @@ def root():
         "status": "operational",
     }
 
+
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
         "service": "SupplyChain Sentinel Backend",
     }
+
 
 @app.get("/db-health")
 def database_health():
