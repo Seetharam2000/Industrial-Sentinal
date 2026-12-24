@@ -10,6 +10,9 @@ from app.api.routes import (
     suppliers,
     products,
     predictions,
+    supplier_risks,
+    shipment_risks,
+    risk_overview,
 )
 
 from app.core.database import engine
@@ -29,7 +32,9 @@ app.include_router(shipments.router)
 app.include_router(shipment_items.router)
 app.include_router(shipment_events.router)
 app.include_router(predictions.router)
-
+app.include_router(supplier_risks.router)
+app.include_router(shipment_risks.router)
+app.include_router(risk_overview.router)
 
 @app.get("/")
 def root():
