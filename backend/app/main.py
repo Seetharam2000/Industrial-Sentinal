@@ -14,6 +14,7 @@ from app.api.routes import (
     shipment_risks,
     risk_overview,
     alerts,
+    risk_alerts,
 )
 
 from app.core.database import engine
@@ -37,6 +38,7 @@ app.include_router(supplier_risks.router)
 app.include_router(shipment_risks.router)
 app.include_router(risk_overview.router)
 app.include_router(alerts.router)
+app.include_router(risk_alerts.router)
 
 
 @app.get("/")
