@@ -322,6 +322,15 @@ The project currently includes supply chain CRUD operations, shipment delay pred
 
 Frontend development and further production-oriented validation are planned next.
 
-## License
+### Automated Risk Alert Generation
 
-To be decided.
+Industrial Sentinel includes an automated risk alert engine that analyses supplier and shipment risks and generates alerts when predefined risk thresholds are reached.
+
+**Endpoint:**
+- `POST /api/v1/risk-intelligence/generate-alerts`
+
+**Capabilities:**
+- Detects medium, high, and critical supplier risks.
+- Identifies delayed shipments and generates alerts.
+- Prevents duplicate active alerts.
+- Tracks alert lifecycle through open, acknowledged, and resolved statuses.
