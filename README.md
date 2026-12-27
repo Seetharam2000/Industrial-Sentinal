@@ -310,7 +310,7 @@ The current database contains limited sample records. Broader testing with multi
 - [x] Phase 1 – Project setup, database architecture and Supplier/Product APIs
 - [x] Phase 2 – Shipment, Shipment Item and Shipment Event APIs
 - [x] Phase 3 – Machine Learning Foundation and Risk Intelligence APIs
-- [ ] Phase 4 – Advanced Risk Intelligence and Intelligent Alerts
+- [ On Progress] Phase 4 – Advanced Risk Intelligence and Intelligent Alerts
 - [ ] Phase 5 – React Frontend Dashboard and Backend Integration
 - [ ] Phase 6 – Comprehensive Testing, Deployment and Documentation
 
@@ -332,5 +332,4 @@ Industrial Sentinel includes an automated risk alert engine that analyses suppli
 **Capabilities:**
 - Detects medium, high, and critical supplier risks.
 - Identifies delayed shipments and generates alerts.
-- Prevents duplicate active alerts.
-- Tracks alert lifecycle through open, acknowledged, and resolved statuses.
+
