@@ -12,12 +12,10 @@ from app.schemas.alert import (
 )
 from app.services import alert_service
 
-
 router = APIRouter(
     prefix="/api/v1/alerts",
     tags=["Alerts"],
 )
-
 
 @router.post(
     "/",
@@ -38,7 +36,6 @@ def create_alert(
 
     return alert
 
-
 @router.get("/", response_model=list[AlertResponse])
 def get_alerts(
     severity: Literal["low", "medium", "high", "critical"] | None = None,
@@ -55,6 +52,11 @@ def get_alerts(
         supplier_id=supplier_id,
     )
 
+@router.get("/summary")
+def get_alert_summary(
+    db: Session = Depends(get_db),
+):
+    return alert_service.get_alert_summary(db)
 
 @router.get("/{alert_id}", response_model=AlertResponse)
 def get_alert(
@@ -70,7 +72,6 @@ def get_alert(
         )
 
     return alert
-
 
 @router.patch("/{alert_id}", response_model=AlertResponse)
 def update_alert(

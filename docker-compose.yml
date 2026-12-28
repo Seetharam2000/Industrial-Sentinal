@@ -9,7 +9,7 @@ services:
       - ./backend/.env
 
     ports:
-      - "55440:5432"
+      -  "55631:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
