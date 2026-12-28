@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -27,6 +28,19 @@ app = FastAPI(
 )
 
 
+# CORS Configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
 # Register API routers
 app.include_router(suppliers.router)
 app.include_router(products.router)
@@ -41,6 +55,7 @@ app.include_router(alerts.router)
 app.include_router(risk_alerts.router)
 
 
+# Root Endpoint
 @app.get("/")
 def root():
     return {
@@ -49,6 +64,7 @@ def root():
     }
 
 
+# Backend Health Check
 @app.get("/health")
 def health_check():
     return {
@@ -57,6 +73,7 @@ def health_check():
     }
 
 
+# Database Health Check
 @app.get("/db-health")
 def database_health():
     try:

@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Bell,
   Activity,
-  ChevronLeft,
+  MapPin,
 } from "lucide-react";
 
 const navigation = [
@@ -22,6 +22,7 @@ const navigation = [
     title: "SUPPLY CHAIN",
     items: [
       { name: "Shipments", path: "/shipments", icon: Truck },
+      { name: "Shipment Events", path: "/shipment-events", icon: MapPin },
       { name: "Suppliers", path: "/suppliers", icon: Users },
       { name: "Products", path: "/products", icon: Package },
     ],
@@ -42,6 +43,7 @@ function Sidebar() {
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
           <Activity size={22} />
         </div>
+
         <div>
           <h1 className="text-base font-bold tracking-wide">
             Industrial Sentinel
@@ -94,6 +96,7 @@ function Sidebar() {
               System Online
             </span>
           </div>
+
           <p className="mt-2 text-[10px] text-slate-500">
             Industrial Sentinel v1.0
           </p>
