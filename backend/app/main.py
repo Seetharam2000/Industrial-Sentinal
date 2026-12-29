@@ -1,9 +1,10 @@
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.deps import get_current_user
 from app.api.routes import (
     shipments,
     shipment_items,
@@ -16,13 +17,14 @@ from app.api.routes import (
     risk_overview,
     alerts,
     risk_alerts,
+    auth,
 )
 
 from app.core.database import engine
 
 
 app = FastAPI(
-    title="SupplyChain Sentinel API",
+    title="FORGEIQ API",
     description="AI-powered Supply Chain Risk Intelligence Platform",
     version="1.0.0",
 )
@@ -41,39 +43,45 @@ app.add_middleware(
 )
 
 
-# Register API routers
-app.include_router(suppliers.router)
-app.include_router(products.router)
-app.include_router(shipments.router)
-app.include_router(shipment_items.router)
-app.include_router(shipment_events.router)
-app.include_router(predictions.router)
-app.include_router(supplier_risks.router)
-app.include_router(shipment_risks.router)
-app.include_router(risk_overview.router)
-app.include_router(alerts.router)
-app.include_router(risk_alerts.router)
+# Authentication Router (Public)
+app.include_router(auth.router)
 
 
-# Root Endpoint
+# Protected API Routers
+protected_dependencies = [Depends(get_current_user)]
+
+app.include_router(suppliers.router, dependencies=protected_dependencies)
+app.include_router(products.router, dependencies=protected_dependencies)
+app.include_router(shipments.router, dependencies=protected_dependencies)
+app.include_router(shipment_items.router, dependencies=protected_dependencies)
+app.include_router(shipment_events.router, dependencies=protected_dependencies)
+app.include_router(predictions.router, dependencies=protected_dependencies)
+app.include_router(supplier_risks.router, dependencies=protected_dependencies)
+app.include_router(shipment_risks.router, dependencies=protected_dependencies)
+app.include_router(risk_overview.router, dependencies=protected_dependencies)
+app.include_router(alerts.router, dependencies=protected_dependencies)
+app.include_router(risk_alerts.router, dependencies=protected_dependencies)
+
+
+# Root Endpoint (Public)
 @app.get("/")
 def root():
     return {
-        "message": "Welcome to SupplyChain Sentinel",
+        "message": "Welcome to FORGEIQ",
         "status": "operational",
     }
 
 
-# Backend Health Check
+# Backend Health Check (Public)
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "service": "SupplyChain Sentinel Backend",
+        "service": "FORGEIQ Backend",
     }
 
 
-# Database Health Check
+# Database Health Check (Public)
 @app.get("/db-health")
 def database_health():
     try:

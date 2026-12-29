@@ -1,10 +1,11 @@
 
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 
-// Lazy-loaded pages
+const Login = lazy(() => import("./pages/Login/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const Shipments = lazy(() => import("./pages/Shipments/Shipments"));
 const ShipmentEvents = lazy(() => import("./pages/Shipments/ShipmentEvents"));
@@ -32,16 +33,22 @@ function App() {
     <BrowserRouter>
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route element={<MainLayout />}>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/shipments" element={<Shipments />} />
-            <Route path="/shipment-events" element={<ShipmentEvents />} />
-            <Route path="/suppliers" element={<Suppliers />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/risk-intelligence" element={<RiskIntelligence />} />
-            <Route path="/alerts" element={<Alerts />} />
-            <Route path="/predictions" element={<Predictions />} />
+          <Route path="/login" element={<Login />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/shipments" element={<Shipments />} />
+              <Route path="/shipment-events" element={<ShipmentEvents />} />
+              <Route path="/suppliers" element={<Suppliers />} />
+              <Route path="/products" element={<Products />} />
+              <Route path="/risk-intelligence" element={<RiskIntelligence />} />
+              <Route path="/alerts" element={<Alerts />} />
+              <Route path="/predictions" element={<Predictions />} />
+            </Route>
           </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
