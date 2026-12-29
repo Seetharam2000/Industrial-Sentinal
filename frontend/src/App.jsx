@@ -1,30 +1,49 @@
 
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
-import ShipmentEvents from "./pages/Shipments/ShipmentEvents";
 
-import Dashboard from "./pages/Dashboard/Dashboard";
-import Shipments from "./pages/Shipments/Shipments";
-import Suppliers from "./pages/Suppliers/Suppliers";
-import Products from "./pages/Products/Products";
-import RiskIntelligence from "./pages/RiskIntelligence/RiskIntelligence";
-import Alerts from "./pages/Alerts/Alerts";
+// Lazy-loaded pages
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
+const Shipments = lazy(() => import("./pages/Shipments/Shipments"));
+const ShipmentEvents = lazy(() => import("./pages/Shipments/ShipmentEvents"));
+const Suppliers = lazy(() => import("./pages/Suppliers/Suppliers"));
+const Products = lazy(() => import("./pages/Products/Products"));
+const RiskIntelligence = lazy(
+  () => import("./pages/RiskIntelligence/RiskIntelligence")
+);
+const Alerts = lazy(() => import("./pages/Alerts/Alerts"));
+const Predictions = lazy(() => import("./pages/Predictions/Predictions"));
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#303940] border-t-[#36B6A5]" />
+        <p className="text-sm text-[#9CA3AF]">Loading module...</p>
+      </div>
+    </div>
+  );
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/shipments" element={<Shipments />} />
-          <Route path="/suppliers" element={<Suppliers />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/risk-intelligence" element={<RiskIntelligence />} />
-          <Route path="/alerts" element={<Alerts />} />
-          <Route path="/shipment-events" element={<ShipmentEvents />} />
-        </Route>
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/shipments" element={<Shipments />} />
+            <Route path="/shipment-events" element={<ShipmentEvents />} />
+            <Route path="/suppliers" element={<Suppliers />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/risk-intelligence" element={<RiskIntelligence />} />
+            <Route path="/alerts" element={<Alerts />} />
+            <Route path="/predictions" element={<Predictions />} />
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

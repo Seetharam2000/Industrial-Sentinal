@@ -1,18 +1,36 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import {
   Truck,
   Users,
   Clock3,
   Bell,
-  Activity,
-  ShieldCheck,
   AlertTriangle,
   Package,
   RefreshCw,
+  ArrowUpRight,
+  ArrowRight,
+  MapPin,
+  CalendarDays,
+  CircleCheck,
+  LoaderCircle,
+  Radio,
 } from "lucide-react";
+
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
+
+const DashboardCharts = lazy(() => import("./DashboardCharts"));
+
+const LABEL =
+  "text-[10px] font-semibold uppercase tracking-[0.15em] text-[#89959E]";
+
+const riskColorMap = {
+  High: "text-[#E05D5D]",
+  Medium: "text-[#E5A33A]",
+  Low: "text-[#36B6A5]",
+  "Not assessed": "text-[#89959E]",
+};
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -26,11 +44,17 @@ function Dashboard() {
   });
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (initial = false) => {
     try {
-      setLoading(true);
+      if (initial) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+
       setError("");
 
       const [
@@ -52,33 +76,44 @@ function Dashboard() {
 
         if (Array.isArray(result)) return result;
 
-        return result?.items ?? result?.[key] ?? [];
+        const payload = result?.data ?? result;
+
+        if (Array.isArray(payload)) return payload;
+
+        return payload?.items ?? payload?.[key] ?? [];
       };
 
       setData({
         shipments: getRecords(shipmentsResponse, "shipments"),
         suppliers: getRecords(suppliersResponse, "suppliers"),
         products: getRecords(productsResponse, "products"),
-        alertsSummary: alertsResponse.data,
-        riskOverview: riskResponse.data,
+        alertsSummary: alertsResponse.data?.data ?? alertsResponse.data,
+        riskOverview: riskResponse.data?.data ?? riskResponse.data,
       });
     } catch (err) {
       console.error("Dashboard data loading failed:", err);
+
       setError(
         err.response?.data?.detail ||
-          "Unable to load dashboard data. Please check the backend."
+          "Unable to load dashboard data. Check the backend connection."
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    fetchDashboardData(true);
   }, []);
 
-  const { shipments, suppliers, products, alertsSummary, riskOverview } =
-    data;
+  const {
+    shipments,
+    suppliers,
+    products,
+    alertsSummary,
+    riskOverview,
+  } = data;
 
   const delayedShipments = shipments.filter(
     (shipment) => shipment.status?.toLowerCase() === "delayed"
@@ -88,62 +123,18 @@ function Dashboard() {
     (supplier) => supplier.is_active
   ).length;
 
-  const stats = [
-    {
-      title: "Total Shipments",
-      value: shipments.length,
-      icon: Truck,
-      color: "bg-blue-50 text-blue-600",
-    },
-    {
-      title: "Active Suppliers",
-      value: activeSuppliers,
-      icon: Users,
-      color: "bg-purple-50 text-purple-600",
-    },
-    {
-      title: "Delayed Shipments",
-      value: delayedShipments,
-      icon: Clock3,
-      color: "bg-orange-50 text-orange-600",
-    },
-    {
-      title: "Open Alerts",
-      value: alertsSummary?.active_alerts ?? 0,
-      icon: Bell,
-      color: "bg-red-50 text-red-600",
-    },
-  ];
+  const criticalAlerts = alertsSummary?.critical_open_alerts ?? 0;
+  const activeAlerts = alertsSummary?.active_alerts ?? 0;
 
   const riskSuppliers = riskOverview?.suppliers || [];
 
-  const riskCounts = {
-    Low: riskSuppliers.filter((s) => s.risk_category === "Low").length,
-    Medium: riskSuppliers.filter((s) => s.risk_category === "Medium").length,
-    High: riskSuppliers.filter(
-      (s) => ["High", "Critical"].includes(s.risk_category)
-    ).length,
-  };
-
-  const riskTotal = riskSuppliers.length;
-
-  const riskDistribution = [
-    {
-      name: "Low Risk",
-      value: riskCounts.Low,
-      color: "bg-green-500",
-    },
-    {
-      name: "Medium Risk",
-      value: riskCounts.Medium,
-      color: "bg-yellow-500",
-    },
-    {
-      name: "High / Critical Risk",
-      value: riskCounts.High,
-      color: "bg-red-500",
-    },
-  ];
+  const recentShipments = [...shipments]
+    .sort(
+      (a, b) =>
+        new Date(b.departure_date || 0) -
+        new Date(a.departure_date || 0)
+    )
+    .slice(0, 5);
 
   const formatDate = (date) => {
     if (!date) return "—";
@@ -156,328 +147,513 @@ function Dashboard() {
   };
 
   const getShipmentRisk = (shipment) => {
-    const riskScore = Number(shipment.delay_risk_score);
+    const score = Number(shipment.delay_risk_score);
 
-    if (shipment.status?.toLowerCase() === "delayed") {
-      return "High";
-    }
+    if (shipment.status?.toLowerCase() === "delayed") return "High";
 
-    if (Number.isFinite(riskScore)) {
-      if (riskScore >= 60) return "High";
-      if (riskScore >= 30) return "Medium";
+    if (Number.isFinite(score)) {
+      if (score >= 60) return "High";
+      if (score >= 30) return "Medium";
       return "Low";
     }
 
     return "Not assessed";
   };
 
+  const stats = [
+    {
+      title: "Total Shipments",
+      value: shipments.length,
+      description: "All registered shipments",
+      icon: Truck,
+      color: "text-[#36B6A5]",
+      path: "/shipments",
+    },
+    {
+      title: "Active Suppliers",
+      value: activeSuppliers,
+      description: "Currently operational",
+      icon: Users,
+      color: "text-[#9CA3AF]",
+      path: "/suppliers",
+    },
+    {
+      title: "Delayed Shipments",
+      value: delayedShipments,
+      description: "Require attention",
+      icon: Clock3,
+      color: "text-[#E5A33A]",
+      path: "/shipments",
+    },
+    {
+      title: "Open Alerts",
+      value: activeAlerts,
+      description: "Unresolved incidents",
+      icon: Bell,
+      color: "text-[#E05D5D]",
+      path: "/alerts",
+    },
+  ];
+
   if (loading) {
     return (
-      <div className="p-10 text-center text-slate-500">
-        Loading supply chain dashboard...
+      <div className="flex min-h-[65vh] flex-col items-center justify-center gap-4">
+        <LoaderCircle
+          className="animate-spin text-[#36B6A5]"
+          size={32}
+        />
+
+        <div className="text-center">
+          <p className="text-sm font-semibold text-[#E5E7EB]">
+            Loading operational intelligence
+          </p>
+
+          <p className="mt-1 text-xs text-[#687580]">
+            Connecting to FORGEIQ services...
+          </p>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-200 bg-white p-8 text-center">
-        <p className="text-red-600">{error}</p>
+      <div className="mx-auto max-w-2xl py-16 text-center">
+        <AlertTriangle
+          className="mx-auto text-[#E05D5D]"
+          size={30}
+        />
+
+        <h2 className="mt-4 text-lg font-bold text-[#E5E7EB]">
+          Dashboard unavailable
+        </h2>
+
+        <p className="mt-2 text-sm text-[#E05D5D]">
+          {error}
+        </p>
+
         <button
-          onClick={fetchDashboardData}
-          className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white"
+          onClick={() => fetchDashboardData(true)}
+          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#36B6A5] px-5 py-2.5 text-sm font-semibold text-[#09110F] transition hover:bg-[#48C9B7]"
         >
-          Try Again
+          <RefreshCw size={15} />
+          Retry connection
         </button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-7">
-      {/* Heading */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-9 pb-8 text-[#E5E7EB]">
+
+      {/* PAGE HEADING */}
+
+      <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Supply Chain Overview
+          <div className="mb-2 flex items-center gap-2">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#36B6A5]" />
+
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#36B6A5]">
+              Live Operations
+            </span>
+          </div>
+
+          <h1 className="text-2xl font-bold tracking-tight text-white md:text-3xl">
+            Industrial Control Tower
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Live overview of your supply chain operations and risks.
+
+          <p className="mt-2 text-xs leading-5 text-[#89959E] md:text-sm">
+            Real-time visibility into shipments, suppliers and operational risk.
           </p>
         </div>
 
         <button
-          onClick={fetchDashboardData}
-          className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+          onClick={() => fetchDashboardData(false)}
+          disabled={refreshing}
+          className="inline-flex items-center gap-2 rounded-lg border border-[#303940] px-4 py-2.5 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#36B6A5]/50 hover:text-[#48C9B7] disabled:opacity-50"
         >
-          <RefreshCw size={16} />
-          Refresh Dashboard
-        </button>
-      </div>
+          <RefreshCw
+            size={15}
+            className={refreshing ? "animate-spin text-[#36B6A5]" : ""}
+          />
 
-      {/* KPI Cards */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
+          {refreshing ? "Refreshing..." : "Refresh Data"}
+        </button>
+      </section>
+
+      {/* SYSTEM STATUS */}
+
+      <section className="flex flex-wrap items-center justify-between gap-3 border-y border-[#303940] py-3">
+        <div className="flex items-center gap-2.5">
+          <Radio size={16} className="text-[#36B6A5]" />
+
+          <span className="text-xs font-semibold text-[#D1D5DB]">
+            Backend connection operational
+          </span>
+
+          <span className="hidden text-xs text-[#687580] sm:inline">
+            · Dashboard metrics retrieved from live database records
+          </span>
+        </div>
+
+        <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#36B6A5]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#36B6A5]" />
+          System Online
+        </span>
+      </section>
+
+      {/* KPI METRICS */}
+
+      <section className="grid grid-cols-2 gap-y-7 md:grid-cols-4 md:gap-y-0">
+        {stats.map((stat, index) => {
           const Icon = stat.icon;
 
           return (
-            <div
+            <button
               key={stat.title}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              onClick={() => navigate(stat.path)}
+              className={`group text-left transition hover:bg-white/[0.02] md:px-5 ${
+                index % 2 === 0 ? "border-r border-[#303940] pr-4" : "pl-4"
+              } ${
+                index > 1 ? "pt-6 md:pt-0" : ""
+              } ${
+                index > 0 ? "md:border-l md:border-r-0 md:pl-6" : "md:pl-0"
+              }`}
             >
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-slate-500">
+              <div className="flex items-center gap-2">
+                <Icon size={15} className={stat.color} />
+
+                <p className={LABEL}>
                   {stat.title}
                 </p>
-                <div className={`rounded-lg p-2 ${stat.color}`}>
-                  <Icon size={20} />
-                </div>
               </div>
 
-              <h2 className="mt-4 text-3xl font-bold text-slate-900">
-                {stat.value}
-              </h2>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="text-3xl font-bold tracking-tight text-white">
+                  {stat.value}
+                </span>
 
-              <p className="mt-2 text-xs text-slate-500">
-                Current database records
+                <ArrowUpRight
+                  size={16}
+                  className="text-[#687580] transition group-hover:text-[#36B6A5]"
+                />
+              </div>
+
+              <p className="mt-1 text-[11px] text-[#89959E]">
+                {stat.description}
               </p>
-            </div>
+            </button>
           );
         })}
       </section>
 
-      {/* Additional metrics */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-3">
-            <Package className="text-indigo-600" size={22} />
-            <div>
-              <p className="text-sm text-slate-500">Total Products</p>
-              <p className="text-2xl font-bold text-slate-900">
-                {products.length}
-              </p>
-            </div>
-          </div>
-        </div>
+      {/* SECONDARY METRICS */}
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-3">
-            <AlertTriangle className="text-red-600" size={22} />
-            <div>
-              <p className="text-sm text-slate-500">Critical Open Alerts</p>
-              <p className="text-2xl font-bold text-slate-900">
-                {alertsSummary?.critical_open_alerts ?? 0}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <section className="flex flex-wrap items-center gap-x-12 gap-y-5 border-y border-[#303940] py-5">
+        <button
+          onClick={() => navigate("/products")}
+          className="group flex items-center gap-3 text-left"
+        >
+          <Package size={19} className="text-[#36B6A5]" />
 
-      {/* Risk Overview */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 xl:col-span-2">
-          <h3 className="font-bold text-slate-900">
-            Shipment Activity
-          </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Current shipment status distribution
-          </p>
+          <div>
+            <p className={LABEL}>Total Products</p>
 
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {[
-              {
-                label: "Pending",
-                value: shipments.filter(
-                  (s) => s.status?.toLowerCase() === "pending"
-                ).length,
-              },
-              {
-                label: "In Transit",
-                value: shipments.filter(
-                  (s) => s.status?.toLowerCase() === "in_transit"
-                ).length,
-              },
-              {
-                label: "Delayed",
-                value: delayedShipments,
-              },
-              {
-                label: "Delivered",
-                value: shipments.filter(
-                  (s) => s.status?.toLowerCase() === "delivered"
-                ).length,
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-lg bg-slate-50 p-4"
-              >
-                <p className="text-xs text-slate-500">{item.label}</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">
-                  {item.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex items-center gap-2 rounded-lg bg-blue-50 p-4 text-blue-700">
-            <Activity size={20} />
-            <span className="text-sm font-medium">
-              Shipment metrics are calculated from live database records.
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h3 className="font-bold text-slate-900">Risk Overview</h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Supplier risk distribution
-          </p>
-
-          <div className="mt-8 space-y-6">
-            {riskDistribution.map((risk) => {
-              const percentage =
-                riskTotal > 0
-                  ? (risk.value / riskTotal) * 100
-                  : 0;
-
-              return (
-                <div key={risk.name}>
-                  <div className="mb-2 flex justify-between text-sm">
-                    <span className="text-slate-600">
-                      {risk.name}
-                    </span>
-                    <span className="font-semibold">
-                      {risk.value} ({percentage.toFixed(0)}%)
-                    </span>
-                  </div>
-
-                  <div className="h-2 rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full ${risk.color}`}
-                      style={{ width: `${percentage}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-8 rounded-lg bg-blue-50 p-4">
-            <div className="flex gap-2 text-blue-700">
-              <ShieldCheck size={18} />
-              <span className="text-sm font-semibold">
-                Risk monitoring active
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-blue-600">
-              Risk metrics are retrieved from the backend risk intelligence engine.
+            <p className="mt-1 text-xl font-bold text-white">
+              {products.length}
             </p>
           </div>
+
+          <ArrowRight
+            size={14}
+            className="text-[#687580] transition group-hover:text-[#36B6A5]"
+          />
+        </button>
+
+        <div className="hidden h-9 border-l border-[#303940] sm:block" />
+
+        <button
+          onClick={() => navigate("/alerts")}
+          className="group flex items-center gap-3 text-left"
+        >
+          <AlertTriangle size={19} className="text-[#E05D5D]" />
+
+          <div>
+            <p className={LABEL}>Critical Open Alerts</p>
+
+            <p className="mt-1 text-xl font-bold text-white">
+              {criticalAlerts}
+            </p>
+          </div>
+
+          <ArrowRight
+            size={14}
+            className="text-[#687580] transition group-hover:text-[#E05D5D]"
+          />
+        </button>
+      </section>
+
+      {/* ANALYTICS - LAZY LOADED */}
+
+      <Suspense
+        fallback={
+          <section className="border-y border-[#303940] py-8 text-center">
+            <LoaderCircle
+              size={22}
+              className="mx-auto animate-spin text-[#36B6A5]"
+            />
+
+            <p className="mt-3 text-xs text-[#89959E]">
+              Loading operational analytics...
+            </p>
+          </section>
+        }
+      >
+        <DashboardCharts
+          shipments={shipments}
+          riskSuppliers={riskSuppliers}
+          navigate={navigate}
+        />
+      </Suspense>
+
+      {/* OPERATIONAL ATTENTION */}
+
+      <section>
+        <div className="mb-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#36B6A5]">
+            Monitoring
+          </p>
+
+          <h2 className="mt-1 text-lg font-bold text-white">
+            Operational Attention
+          </h2>
+        </div>
+
+        <div className="divide-y divide-[#303940] border-y border-[#303940]">
+
+          {/* DELAYED SHIPMENTS */}
+
+          <div className="flex items-start gap-4 py-5">
+            <Clock3
+              size={19}
+              className="mt-0.5 shrink-0 text-[#E5A33A]"
+            />
+
+            <div className="flex-1">
+              <h3 className="text-sm font-bold text-[#E5A33A]">
+                Delayed Shipment Attention
+              </h3>
+
+              <p className="mt-1 text-xs leading-5 text-[#C5CDD3]">
+                {delayedShipments > 0
+                  ? `${delayedShipments} shipment(s) currently have delayed status. Review tracking and delivery progress.`
+                  : "No delayed shipments are currently recorded."}
+              </p>
+            </div>
+
+            <button
+              onClick={() => navigate("/shipments")}
+              className="shrink-0 text-xs font-semibold text-[#E5A33A] transition hover:text-white"
+            >
+              Review <ArrowRight size={13} className="inline" />
+            </button>
+          </div>
+
+          {/* ALERT CENTRE */}
+
+          <div className="flex items-start gap-4 py-5">
+            <AlertTriangle
+              size={19}
+              className="mt-0.5 shrink-0 text-[#E05D5D]"
+            />
+
+            <div className="flex-1">
+              <h3 className="text-sm font-bold text-[#E05D5D]">
+                Alert Centre
+              </h3>
+
+              <p className="mt-1 text-xs leading-5 text-[#C5CDD3]">
+                {activeAlerts > 0
+                  ? `${activeAlerts} active alert(s) require review. ${criticalAlerts} are classified as critical.`
+                  : "There are currently no open alerts requiring attention."}
+              </p>
+            </div>
+
+            <button
+              onClick={() => navigate("/alerts")}
+              className="shrink-0 text-xs font-semibold text-[#E05D5D] transition hover:text-white"
+            >
+              View Alerts <ArrowRight size={13} className="inline" />
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Recent Shipments */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 p-6">
-          <h3 className="font-bold text-slate-900">
-            Recent Shipments
-          </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Latest records from your shipment database
-          </p>
+      {/* RECENT SHIPMENTS */}
+
+      <section>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#36B6A5]">
+              Latest Records
+            </p>
+
+            <h2 className="mt-1 text-lg font-bold text-white">
+              Recent Shipments
+            </h2>
+
+            <p className="mt-1 text-xs text-[#89959E]">
+              Latest shipment records from the database
+            </p>
+          </div>
+
+          <button
+            onClick={() => navigate("/shipments")}
+            className="text-xs font-semibold text-[#48C9B7] transition hover:text-white"
+          >
+            View All <ArrowRight size={13} className="inline" />
+          </button>
         </div>
 
         {shipments.length === 0 ? (
-          <p className="p-8 text-center text-slate-500">
-            No shipment records available.
-          </p>
+          <div className="border-y border-[#303940] py-12 text-center">
+            <Truck size={30} className="mx-auto text-[#687580]" />
+
+            <p className="mt-3 text-sm text-[#89959E]">
+              No shipment records available.
+            </p>
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-6 py-4">Shipment ID</th>
-                  <th className="px-6 py-4">Route</th>
-                  <th className="px-6 py-4">Expected Delivery</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Risk</th>
+          <div className="overflow-x-auto border-y border-[#303940]">
+            <table className="w-full min-w-[720px] text-left">
+              <thead>
+                <tr className="border-b border-[#303940] text-[9px] font-bold uppercase tracking-[0.15em] text-[#89959E]">
+                  <th className="px-5 py-4">Shipment</th>
+                  <th className="px-5 py-4">Route</th>
+                  <th className="px-5 py-4">Expected Delivery</th>
+                  <th className="px-5 py-4">Status</th>
+                  <th className="px-5 py-4">Risk Level</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
-                {[...shipments]
-                  .sort(
-                    (a, b) =>
-                      new Date(b.departure_date || 0) -
-                      new Date(a.departure_date || 0)
-                  )
-                  .slice(0, 5)
-                  .map((shipment) => {
-                    const status =
-                      shipment.status?.replaceAll("_", " ") || "Unknown";
+              <tbody className="divide-y divide-[#303940]">
+                {recentShipments.map((shipment) => {
+                  const status =
+                    shipment.status?.replaceAll("_", " ") || "Unknown";
 
-                    const risk = getShipmentRisk(shipment);
+                  const normalizedStatus =
+                    shipment.status?.toLowerCase();
 
-                    return (
-                      <tr
-                        key={shipment.id}
-                        className="hover:bg-slate-50"
-                      >
-                        <td className="px-6 py-4 font-semibold text-slate-900">
+                  const risk = getShipmentRisk(shipment);
+
+                  const statusStyle =
+                    normalizedStatus === "delayed"
+                      ? "text-[#E05D5D]"
+                      : normalizedStatus === "delivered"
+                        ? "text-[#36B6A5]"
+                        : normalizedStatus === "cancelled"
+                          ? "text-[#9CA3AF]"
+                          : normalizedStatus === "pending"
+                            ? "text-[#E5A33A]"
+                            : normalizedStatus === "in_transit"
+                              ? "text-[#48C9B7]"
+                              : "text-[#9CA3AF]";
+
+                  const riskColor =
+                    riskColorMap[risk] || "text-[#89959E]";
+
+                  const riskDot =
+                    risk === "High"
+                      ? "bg-[#E05D5D]"
+                      : risk === "Medium"
+                        ? "bg-[#E5A33A]"
+                        : risk === "Low"
+                          ? "bg-[#36B6A5]"
+                          : "bg-[#687580]";
+
+                  return (
+                    <tr
+                      key={shipment.id}
+                      className="transition hover:bg-white/[0.025]"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="text-xs font-semibold text-[#E5E7EB]">
                           {shipment.shipment_number || `#${shipment.id}`}
-                        </td>
+                        </div>
 
-                        <td className="px-6 py-4 text-slate-600">
-                          {shipment.origin} → {shipment.destination}
-                        </td>
+                        <div className="mt-1 text-[10px] text-[#687580]">
+                          ID: {shipment.id}
+                        </div>
+                      </td>
 
-                        <td className="px-6 py-4 text-slate-600">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2 text-xs text-[#D1D5DB]">
+                          <MapPin size={13} className="text-[#687580]" />
+                          {shipment.origin || "—"}
+                        </div>
+
+                        <div className="ml-5 mt-1 text-[11px] text-[#89959E]">
+                          → {shipment.destination || "—"}
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2 text-xs text-[#C5CDD3]">
+                          <CalendarDays size={13} className="text-[#687580]" />
                           {formatDate(shipment.expected_delivery_date)}
-                        </td>
+                        </div>
+                      </td>
 
-                        <td className="px-6 py-4">
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-medium ${
-                              shipment.status?.toLowerCase() === "delayed"
-                                ? "bg-red-50 text-red-600"
-                                : shipment.status?.toLowerCase() === "delivered"
-                                  ? "bg-green-50 text-green-600"
-                                  : "bg-blue-50 text-blue-600"
-                            }`}
-                          >
-                            {status}
-                          </span>
-                        </td>
+                      <td className="px-5 py-4">
+                        <span
+                          className={`text-[10px] font-bold capitalize ${statusStyle}`}
+                        >
+                          {status}
+                        </span>
+                      </td>
 
-                        <td className="px-6 py-4 font-semibold">
+                      <td className="px-5 py-4">
+                        <span
+                          className={`inline-flex items-center gap-2 text-xs font-semibold ${riskColor}`}
+                        >
                           <span
-                            className={
-                              risk === "High"
-                                ? "text-red-600"
-                                : risk === "Medium"
-                                  ? "text-yellow-600"
-                                  : risk === "Low"
-                                    ? "text-green-600"
-                                    : "text-slate-500"
-                            }
-                          >
-                            {risk}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                            className={`h-1.5 w-1.5 rounded-full ${riskDot}`}
+                          />
+                          {risk}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <span className="text-[10px] text-[#89959E]">
+            Showing {recentShipments.length} of {shipments.length} shipments
+          </span>
+
+          <span className="flex items-center gap-1.5 text-[10px] text-[#36B6A5]">
+            <CircleCheck size={12} />
+            Live database records
+          </span>
+        </div>
       </section>
 
-      <p className="text-xs text-slate-400">
-        Dashboard figures reflect the currently available database records.
-        No historical growth comparisons are calculated.
-      </p>
+      {/* FOOTER */}
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#303940] pt-4">
+        <div className="flex items-center gap-2 text-[10px] text-[#89959E]">
+          <CircleCheck size={13} className="text-[#36B6A5]" />
+          FORGEIQ · Industrial Intelligence
+        </div>
+
+        <span className="text-[10px] tracking-[0.12em] text-[#687580]">
+          INDUSTRIAL CONTROL TOWER · V1.0.0
+        </span>
+      </footer>
     </div>
   );
 }

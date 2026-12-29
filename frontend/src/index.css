@@ -1,24 +1,55 @@
 
 @import "tailwindcss";
 
+/* =========================================
+   FORGEIQ — INDUSTRIAL DESIGN SYSTEM
+========================================= */
+
 :root {
   font-family: Inter, system-ui, Arial, sans-serif;
-  color: #172033;
-  background: #f5f7fb;
+  color: #E5E7EB;
+  background: #0D0F11;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --bg-main: #0D0F11;
+  --bg-sidebar: #090B0D;
+  --bg-header: #14181C;
+  --bg-card: #191E23;
+  --bg-elevated: #20272D;
+
+  --border: #303940;
+  --border-hover: #46535C;
+
+  --text-primary: #E5E7EB;
+  --text-secondary: #9CA3AF;
+  --text-muted: #687580;
+
+  --accent: #36B6A5;
+  --accent-hover: #48C9B7;
+  --success: #36B6A5;
+  --warning: #E5A33A;
+  --danger: #E05D5D;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+  background: var(--bg-main);
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--bg-main);
+  color: var(--text-primary);
 }
 
 button,
@@ -41,28 +72,105 @@ button:disabled {
   min-height: 100vh;
 }
 
-/* Form input styling */
+::selection {
+  background: rgb(54 182 165 / 25%);
+  color: #FFFFFF;
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #38434B;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #52616B;
+}
+
+/* Forms */
+
 .form-input {
   width: 100%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
-  background: white;
-  color: #172033;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .form-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgb(37 99 235 / 10%);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgb(54 182 165 / 12%);
 }
 
 .form-input::placeholder {
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .form-input:disabled {
-  background: #f8fafc;
+  background: var(--bg-card);
   cursor: not-allowed;
+}
+
+select {
+  color-scheme: dark;
+}
+
+select option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+/* Reusable surfaces */
+
+.panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.panel-elevated {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.page-content {
+  min-width: 0;
+  background: var(--bg-main);
+}
+
+/* Typography */
+
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .page-content {
+    padding: 16px;
+  }
 }
