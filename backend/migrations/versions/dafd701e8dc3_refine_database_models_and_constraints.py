@@ -1,150 +1,154 @@
-"""refine database models and constraints
+
+"""Initial database schema for FORGEIQ.
 
 Revision ID: dafd701e8dc3
-Revises: 
-Create Date: 2026-12-20 19:55:40.584088
-
+Revises:
 """
+
 from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
 
 
-# revision identifiers, used by Alembic.
-revision: str = 'dafd701e8dc3'
+revision: str = "dafd701e8dc3"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-
 def upgrade() -> None:
-    # Remove redundant primary-key indexes
-    op.drop_index(op.f('ix_products_id'), table_name='products')
-    op.drop_index(op.f('ix_shipment_events_id'), table_name='shipment_events')
-    op.drop_index(op.f('ix_shipment_items_id'), table_name='shipment_items')
-    op.drop_index(op.f('ix_shipments_id'), table_name='shipments')
-    op.drop_index(op.f('ix_suppliers_id'), table_name='suppliers')
 
-    # Shipment item uniqueness
-    op.create_unique_constraint(
-        'uq_shipment_items_shipment_product',
-        'shipment_items',
-        ['shipment_id', 'product_id']
+    # 1. Suppliers
+    op.create_table(
+        "suppliers",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("supplier_code", sa.String(50), nullable=False),
+        sa.Column("name", sa.String(150), nullable=False),
+        sa.Column("country", sa.String(100), nullable=False),
+        sa.Column("city", sa.String(100), nullable=False),
+        sa.Column("contact_email", sa.String(150), nullable=False),
+        sa.Column("lead_time_days", sa.Integer(), nullable=False),
+        sa.Column("is_active", sa.Boolean(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "lead_time_days >= 0",
+            name="ck_suppliers_lead_time_non_negative",
+        ),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("supplier_code"),
+        sa.UniqueConstraint("contact_email"),
     )
 
-    # Supplier validation
-    op.create_check_constraint(
-        'ck_suppliers_lead_time_non_negative',
-        'suppliers',
-        'lead_time_days >= 0'
+    # 2. Products
+    op.create_table(
+        "products",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("sku", sa.String(50), nullable=False),
+        sa.Column("name", sa.String(150), nullable=False),
+        sa.Column("category", sa.String(100), nullable=False),
+        sa.Column("unit_cost", sa.Numeric(12, 2), nullable=False),
+        sa.Column("supplier_id", sa.Integer(), nullable=False),
+        sa.CheckConstraint(
+            "unit_cost >= 0",
+            name="ck_products_unit_cost_non_negative",
+        ),
+        sa.ForeignKeyConstraint(["supplier_id"], ["suppliers.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("sku"),
     )
 
-    # Product validation
-    op.create_check_constraint(
-        'ck_products_unit_cost_non_negative',
-        'products',
-        'unit_cost >= 0'
+    # 3. Shipments
+    op.create_table(
+        "shipments",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("shipment_number", sa.String(50), nullable=False),
+        sa.Column("supplier_id", sa.Integer(), nullable=False),
+        sa.Column("origin", sa.String(150), nullable=False),
+        sa.Column("destination", sa.String(150), nullable=False),
+        sa.Column("departure_date", sa.Date(), nullable=False),
+        sa.Column("expected_delivery_date", sa.Date(), nullable=False),
+        sa.Column("actual_delivery_date", sa.Date(), nullable=True),
+        sa.Column("status", sa.String(50), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "expected_delivery_date >= departure_date",
+            name="ck_shipments_expected_date_valid",
+        ),
+        sa.CheckConstraint(
+            "actual_delivery_date IS NULL OR actual_delivery_date >= departure_date",
+            name="ck_shipments_actual_date_valid",
+        ),
+        sa.CheckConstraint(
+            "status IN ('pending', 'in_transit', 'delayed', 'delivered', 'cancelled')",
+            name="ck_shipments_status_valid",
+        ),
+        sa.ForeignKeyConstraint(["supplier_id"], ["suppliers.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("shipment_number"),
     )
 
-    # Shipment validation
-    op.create_check_constraint(
-        'ck_shipments_expected_date_valid',
-        'shipments',
-        'expected_delivery_date >= departure_date'
+    # 4. Shipment items
+    op.create_table(
+        "shipment_items",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("shipment_id", sa.Integer(), nullable=False),
+        sa.Column("product_id", sa.Integer(), nullable=False),
+        sa.Column("quantity", sa.Integer(), nullable=False),
+        sa.CheckConstraint(
+            "quantity > 0",
+            name="ck_shipment_items_quantity_positive",
+        ),
+        sa.ForeignKeyConstraint(["shipment_id"], ["shipments.id"]),
+        sa.ForeignKeyConstraint(["product_id"], ["products.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint(
+            "shipment_id",
+            "product_id",
+            name="uq_shipment_items_shipment_product",
+        ),
     )
 
-    op.create_check_constraint(
-        'ck_shipments_actual_date_valid',
-        'shipments',
-        'actual_delivery_date IS NULL OR actual_delivery_date >= departure_date'
-    )
-
-    op.create_check_constraint(
-        'ck_shipments_status_valid',
-        'shipments',
-        "status IN ('pending', 'in_transit', 'delayed', 'delivered', 'cancelled')"
-    )
-
-    # Shipment item validation
-    op.create_check_constraint(
-        'ck_shipment_items_quantity_positive',
-        'shipment_items',
-        'quantity > 0'
-    )
-
-    # Shipment event validation
-    op.create_check_constraint(
-        'ck_shipment_events_event_type_not_empty',
-        'shipment_events',
-        'length(trim(event_type)) > 0'
-    )
-
-    op.create_check_constraint(
-        'ck_shipment_events_location_not_empty',
-        'shipment_events',
-        'length(trim(location)) > 0'
+    # 5. Shipment events
+    op.create_table(
+        "shipment_events",
+        sa.Column("id", sa.Integer(), nullable=False),
+        sa.Column("shipment_id", sa.Integer(), nullable=False),
+        sa.Column("event_type", sa.String(100), nullable=False),
+        sa.Column("location", sa.String(150), nullable=False),
+        sa.Column("description", sa.Text(), nullable=True),
+        sa.Column(
+            "event_timestamp",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "length(trim(event_type)) > 0",
+            name="ck_shipment_events_event_type_not_empty",
+        ),
+        sa.CheckConstraint(
+            "length(trim(location)) > 0",
+            name="ck_shipment_events_location_not_empty",
+        ),
+        sa.ForeignKeyConstraint(["shipment_id"], ["shipments.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
 
 
 def downgrade() -> None:
-    # Remove shipment event constraints
-    op.drop_constraint(
-        'ck_shipment_events_location_not_empty',
-        'shipment_events',
-        type_='check'
-    )
-    op.drop_constraint(
-        'ck_shipment_events_event_type_not_empty',
-        'shipment_events',
-        type_='check'
-    )
-
-    # Remove shipment item constraints
-    op.drop_constraint(
-        'ck_shipment_items_quantity_positive',
-        'shipment_items',
-        type_='check'
-    )
-    op.drop_constraint(
-        'uq_shipment_items_shipment_product',
-        'shipment_items',
-        type_='unique'
-    )
-
-    # Remove shipment constraints
-    op.drop_constraint(
-        'ck_shipments_status_valid',
-        'shipments',
-        type_='check'
-    )
-    op.drop_constraint(
-        'ck_shipments_actual_date_valid',
-        'shipments',
-        type_='check'
-    )
-    op.drop_constraint(
-        'ck_shipments_expected_date_valid',
-        'shipments',
-        type_='check'
-    )
-
-    # Remove product and supplier constraints
-    op.drop_constraint(
-        'ck_products_unit_cost_non_negative',
-        'products',
-        type_='check'
-    )
-    op.drop_constraint(
-        'ck_suppliers_lead_time_non_negative',
-        'suppliers',
-        type_='check'
-    )
-
-    # Restore the previously removed indexes
-    op.create_index(op.f('ix_suppliers_id'), 'suppliers', ['id'], unique=False)
-    op.create_index(op.f('ix_shipments_id'), 'shipments', ['id'], unique=False)
-    op.create_index(op.f('ix_shipment_items_id'), 'shipment_items', ['id'], unique=False)
-    op.create_index(op.f('ix_shipment_events_id'), 'shipment_events', ['id'], unique=False)
-    op.create_index(op.f('ix_products_id'), 'products', ['id'], unique=False)
+    op.drop_table("shipment_events")
+    op.drop_table("shipment_items")
+    op.drop_table("shipments")
+    op.drop_table("products")
+    op.drop_table("suppliers")
