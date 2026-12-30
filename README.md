@@ -1,87 +1,81 @@
-# Industrial Sentinel
+# FORGEIQ
 
-**AI-Powered Supply Chain Risk Intelligence Platform**
+### AI-Powered Supply Chain Risk Intelligence Platform
 
-Industrial Sentinel is an AI-powered supply chain management and risk intelligence platform designed to help organisations monitor suppliers, products and shipments, analyse operational risks, and predict potential shipment delays.
+FORGEIQ is an AI-powered supply chain management and risk intelligence platform designed to help organisations monitor suppliers, manage products and shipments, analyse operational risks, and predict potential shipment delays.
 
-## Project Overview
+The platform combines machine learning, risk analysis, and real-time supply chain management workflows to support better operational decisions through a centralised dashboard.
 
-The platform provides a backend system for managing supply chain entities and tracking shipment activities.
+## Live Deployment
 
-It combines traditional supply chain management capabilities with machine learning and risk analysis to identify potential supplier risks, analyse shipment delays and support data-driven operational decisions.
+- **Frontend:** https://industrial-sentinal1.vercel.app/login
+- **Backend API:** https://forgeiq-backend-l0pi.onrender.com
+- **API Documentation:** https://forgeiq-backend-l0pi.onrender.com/docs
 
-## Current Features
+## Features and Modules
 
-### Supplier Management
-- Create, retrieve, update and delete supplier records.
-- Store supplier information, contact details and lead times.
+FORGEIQ currently consists of eight integrated modules:
+
+### 1. Dashboard
+- Centralised overview of supply chain operations.
+- Key metrics for suppliers, products, shipments, and alerts.
+- Visual representation of operational and risk indicators.
+
+### 2. Shipment Management
+- Create, retrieve, update, and delete shipments.
+- Track shipment status and delivery dates.
+- Associate shipments with suppliers and products.
+
+### 3. Shipment Event Tracking
+- Record shipment events and locations.
+- Track shipment progress through event timestamps.
+- Maintain event descriptions and shipment history.
+
+### 4. Supplier Management
+- Manage supplier information and contact details.
+- Track supplier lead times and activity status.
 - Calculate supplier risk scores.
-- Classify suppliers into Low, Medium and High risk categories.
+- Classify suppliers into Low, Medium, and High risk categories.
 
-### Product Management
+### 5. Product Management
 - Manage product information and SKU details.
 - Associate products with suppliers.
 - Maintain product unit costs.
 
-### Shipment Management
-- Create and manage shipment records.
-- Track shipment status and delivery dates.
-- Associate shipments with suppliers.
+### 6. Shipment Delay Prediction
+- Predict shipment delay probability using machine learning.
+- Evaluate shipment-related features.
+- Use a trained Random Forest classification model.
 
-### Shipment Item Management
-- Add products to shipments.
-- Maintain product quantities within shipments.
-
-### Shipment Event Tracking
-- Record shipment events and locations.
-- Update shipment progress.
-- Maintain event timestamps and descriptions.
-
-### Machine Learning & Risk Intelligence
-- Extract supply chain data from PostgreSQL.
-- Perform feature engineering and supplier performance analysis.
-- Train Logistic Regression and Random Forest classification models.
-- Predict shipment delay probability.
-- Calculate supplier risk scores.
-- Analyse shipment delay risk.
+### 7. Risk Intelligence
+- Analyse supplier performance and shipment risks.
+- Identify delayed shipments and high-risk suppliers.
 - Generate an integrated supplier and shipment risk overview.
+
+### 8. Alerts
+- Generate alerts based on supplier and shipment risk conditions.
+- Identify elevated supplier risk and delayed shipments.
+- Maintain a centralised view of generated alerts.
 
 ## Technology Stack
 
-**Backend**
-- Python
-- FastAPI
-- SQLAlchemy
-- Pydantic
-
-**Database**
-- PostgreSQL
-
-**Database Migrations**
-- Alembic
-
-**Machine Learning & Data Analysis**
-- Pandas
-- NumPy
-- Scikit-learn
-- Joblib
-
-**Models**
-- Logistic Regression
-- Random Forest Classifier
-- Rule-based Supplier Risk Scoring
-- Rule-based Shipment Delay Analysis
-
-**Development and Testing**
-- Docker
-- Swagger UI / OpenAPI
-- Git and GitHub
-
-**Planned Technologies**
-- React
-- Data Visualisation
-- Intelligent Alerts
-- Frontend Dashboard
+| Component | Technologies |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Database Migrations | Alembic |
+| Machine Learning | Scikit-learn |
+| Data Processing | Pandas, NumPy |
+| Model Persistence | Joblib |
+| Authentication | JWT, Argon2 password hashing |
+| API Testing | Swagger UI, OpenAPI |
+| Containerisation | Docker |
+| Frontend Deployment | Vercel |
+| Backend Deployment | Render |
+| Database Hosting | Neon PostgreSQL |
+| Version Control | Git, GitHub |
 
 ## Machine Learning Architecture
 
@@ -91,97 +85,119 @@ The project uses the DataCo Smart Supply Chain dataset.
 
 - Approximately 180,519 records.
 - 53 original columns.
-- Order-level aggregation for model training.
 - Target variable: `Late_delivery_risk`.
-
-Customer-identifying information is excluded from the model features.
+- Order-level aggregation for model training.
 
 ### Data Processing
 - Data extraction and preprocessing.
 - Missing-value handling.
 - Categorical feature encoding.
 - Numerical feature scaling.
-- Order-level feature aggregation.
-- Training, validation and test splitting.
+- Feature engineering and aggregation.
+- Training, validation, and test splitting.
 
 ### Shipment Delay Prediction
 
-Two classification algorithms are evaluated:
+Two classification algorithms were evaluated:
 
 1. Logistic Regression
 2. Random Forest Classifier
 
 The Random Forest model is currently selected and saved using Joblib.
 
-**Selected model evaluation:**
-- Accuracy: approximately 65.65%
-- ROC-AUC: approximately 0.7345
-- Late-delivery precision: approximately 70%
-- Late-delivery recall: approximately 70%
-- Classification threshold: 0.42
+**Recorded model evaluation:**
 
-The threshold was selected using validation data with a precision constraint.
+- Accuracy: Approximately 65.65%.
+- ROC-AUC: Approximately 0.7345.
+- Late-delivery precision: Approximately 70%.
+- Late-delivery recall: Approximately 70%.
+- Classification threshold: 0.42.
 
-These results are experimental and should not be interpreted as production-level performance. Further temporal validation and testing on representative operational data are required.
+These results are experimental and require further validation using representative operational datasets.
 
 ### Supplier Risk Intelligence
 
-Supplier risk is calculated using a rule-based scoring system incorporating:
+Supplier risk scoring considers:
+
 - Supplier lead time.
 - Historical delay rate.
 - Average shipment delay.
 - Supplier activity status.
 
-Suppliers are classified into:
-- Low Risk
-- Medium Risk
-- High Risk
-
-When historical shipment data is unavailable, provisional scoring is used.
+Suppliers are classified into Low, Medium, and High risk categories.
 
 ### Shipment Risk Intelligence
 
 Shipment risk analysis evaluates:
+
 - Planned transit duration.
 - Actual transit duration.
 - Delivery delays.
 - Shipment status.
 
-The system identifies:
-- On-time shipments.
-- Delayed shipments.
-- In-transit shipments.
-- Currently delayed but undelivered shipments.
+The system identifies on-time, delayed, in-transit, and currently delayed but undelivered shipments.
 
-### Integrated Risk Intelligence
+## Authentication and Security
 
-The integrated risk overview combines supplier risk scores and shipment risk analysis into a consolidated response.
+FORGEIQ implements JWT-based authentication.
 
-It provides:
-- Total supplier count.
-- High-risk and medium-risk supplier counts.
-- Total shipment count.
-- Delayed shipment count.
-- Supplier-to-shipment risk relationships.
+- Secure password hashing using Argon2.
+- Login authentication.
+- JWT access token generation.
+- Protected backend API routes.
+- Token-based frontend API requests.
+- Automatic handling of unauthorised API responses.
+
+## System Architecture
+
+```text
+                 USER
+                   |
+                   v
+          REACT FRONTEND
+              (Vercel)
+                   |
+              REST API
+                   |
+                   v
+           FASTAPI BACKEND
+               (Render)
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       JWT Auth  ML Engine  API Services
+                   |
+                   v
+           POSTGRESQL DB
+                (Neon)
+```
 
 ## API Modules
 
-| Module | Endpoint | Operations |
-|---|---|---|
-| Suppliers | `/api/v1/suppliers/` | CRUD |
-| Products | `/api/v1/products/` | CRUD |
-| Shipments | `/api/v1/shipments/` | CRUD |
-| Shipment Items | `/api/v1/shipment-items/` | CRUD |
-| Shipment Events | `/api/v1/shipment-events/` | CRUD |
-| Shipment Prediction | `/api/v1/predictions/shipment-delay` | POST |
-| Supplier Risk | `/api/v1/risk-intelligence/suppliers` | GET |
-| Shipment Risk | `/api/v1/risk-intelligence/shipments` | GET |
-| Integrated Risk Overview | `/api/v1/risk-intelligence/overview` | GET |
+All backend endpoints are versioned under `/api/v1`.
+
+| Module | Endpoint |
+|---|---|
+| Authentication | `/api/v1/auth/login` |
+| Suppliers | `/api/v1/suppliers/` |
+| Products | `/api/v1/products/` |
+| Shipments | `/api/v1/shipments/` |
+| Shipment Items | `/api/v1/shipment-items/` |
+| Shipment Events | `/api/v1/shipment-events/` |
+| Shipment Prediction | `/api/v1/predictions/shipment-delay` |
+| Supplier Risk | `/api/v1/risk-intelligence/suppliers` |
+| Shipment Risk | `/api/v1/risk-intelligence/shipments` |
+| Risk Overview | `/api/v1/risk-intelligence/overview` |
+| Risk Alerts | `/api/v1/risk-intelligence/generate-alerts` |
+
+For complete request and response specifications, refer to the deployed Swagger documentation.
 
 ## Project Structure
 
 ```text
-Industrial-Sentinel/
+Industrial-Sentinal/
+│
 ├── backend/
 │   ├── app/
 │   │   ├── api/
@@ -192,19 +208,17 @@ Industrial-Sentinel/
 │   │   ├── schemas/
 │   │   ├── services/
 │   │   └── ml/
-│   │       ├── data_extractor.py
-│   │       ├── feature_engineering.py
-│   │       ├── supplier_risk.py
-│   │       ├── shipment_delay.py
-│   │       ├── train.py
-│   │       ├── prediction_service.py
-│   │       └── artifacts/
+│   │
 │   ├── migrations/
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── create_admin.py
+│
 ├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+│
 ├── data/
-│   ├── raw/
-│   └── processed/
 ├── docs/
 ├── docker-compose.yml
 └── README.md
@@ -213,50 +227,43 @@ Industrial-Sentinel/
 ## Getting Started
 
 ### Prerequisites
+
 - Python 3.10+
+- Node.js and npm
 - Docker Desktop
 - Git
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd Industrial-Sentinel
+git clone https://github.com/Seetharam2000/Industrial-Sentinal.git
+cd Industrial-Sentinal
 ```
 
-### 2. Navigate to the backend
-
-```bash
-cd backend
-```
-
-### 3. Create and activate a virtual environment
+### 2. Backend Setup
 
 ```powershell
+cd backend
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
+### 3. Configure Environment Variables
 
-Create a `.env` file inside the `backend` directory.
+Create a `.env` file inside the backend directory.
 
 ```env
 POSTGRES_USER=your_database_user
 POSTGRES_PASSWORD=your_database_password
 POSTGRES_DB=supplychain_db
-DATABASE_URL=your_database_connection_url
+DATABASE_URL=your_postgresql_connection_url
+JWT_SECRET_KEY=your_secure_secret
 ```
 
-Do not commit your `.env` file or database credentials.
+Never commit your `.env` file or expose database credentials and JWT secrets.
 
-### 6. Start PostgreSQL
+### 4. Start PostgreSQL
 
 From the project root:
 
@@ -264,9 +271,7 @@ From the project root:
 docker compose up -d
 ```
 
-Ensure the database connection URL matches the port configured in `docker-compose.yml`.
-
-### 7. Run database migrations
+### 5. Run Database Migrations
 
 From the backend directory:
 
@@ -274,62 +279,95 @@ From the backend directory:
 alembic upgrade head
 ```
 
-### 8. Start the FastAPI server
+### 6. Start the Backend
 
 ```bash
 python -m uvicorn app.main:app --reload
 ```
 
-### 9. Access API documentation
+Backend URL:
 
-Open:
+`http://127.0.0.1:8000`
+
+Swagger documentation:
 
 `http://127.0.0.1:8000/docs`
 
+### 7. Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+```
+
+Create a `.env` file inside the frontend directory:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+## Deployment
+
+The production platform is deployed using three services:
+
+| Service | Platform | Purpose |
+|---|---|---|
+| Frontend | Vercel | React application hosting |
+| Backend | Render | FastAPI application hosting |
+| Database | Neon | Managed PostgreSQL database |
+
+Production environment variables:
+
+- `VITE_API_URL` – deployed backend URL, configured in Vercel.
+- `DATABASE_URL` – Neon PostgreSQL connection URL, configured in Render.
+- `JWT_SECRET_KEY` – secure JWT signing secret, configured in Render.
+
+The frontend and backend communicate over HTTPS.
+
+**Free-tier note:** Render's free web service may sleep after inactivity, resulting in a delay on the first request. Neon and Vercel are also subject to their respective free-tier limits.
+
 ## Testing
 
-The backend has been tested using Swagger UI and Python-based validation commands.
-
 Completed testing includes:
-- CRUD operations for all five supply chain entities.
-- Successful shipment delay prediction API execution.
+
+- CRUD operations for supply chain entities.
+- Shipment delay prediction API execution.
 - Supplier risk API execution.
 - Shipment risk API execution.
-- Integrated risk overview API execution.
-- Empty supplier and shipment dataset handling.
-- Supplier scoring without historical shipment data.
-- On-time, delayed and in-transit shipment classification.
-- Currently delayed shipment classification.
-- Missing prediction feature validation.
-- Invalid numerical input validation through Pydantic.
-
-The current database contains limited sample records. Broader testing with multiple suppliers, shipments and historical records remains necessary.
+- Integrated risk overview.
+- Automated risk alert generation.
+- JWT authentication and protected API access.
+- Frontend and backend integration.
+- Hosted PostgreSQL connectivity.
+- Migration of existing sample records to Neon.
+- Live dashboard and module verification.
 
 ## Development Roadmap
 
-- [x] Phase 1 – Project setup, database architecture and Supplier/Product APIs
-- [x] Phase 2 – Shipment, Shipment Item and Shipment Event APIs
-- [x] Phase 3 – Machine Learning Foundation and Risk Intelligence APIs
-- [ On Progress] Phase 4 – Advanced Risk Intelligence and Intelligent Alerts
-- [ ] Phase 5 – React Frontend Dashboard and Backend Integration
-- [ ] Phase 6 – Comprehensive Testing, Deployment and Documentation
+- [x] Phase 1 – Project setup and database architecture.
+- [x] Phase 2 – Supplier, Product, and Shipment APIs.
+- [x] Phase 3 – Machine Learning and Risk Intelligence.
+- [x] Phase 4 – Advanced Risk Intelligence and Alerts.
+- [x] Phase 5 – React Frontend and Backend Integration.
+- [x] Phase 6 – Authentication and Protected Routes.
+- [x] Phase 7 – Production Database Setup and Migration.
+- [x] Phase 8 – Cloud Deployment and Integration Testing.
+- [ ] Phase 9 – Expanded Model Validation and Performance Optimisation.
 
 ## Project Status
 
-**Phase 3 completed: Backend Machine Learning and Risk Intelligence foundation implemented and tested.**
+**FORGEIQ is deployed and operational.**
 
-The project currently includes supply chain CRUD operations, shipment delay prediction, supplier risk scoring, shipment risk analysis and an integrated risk overview API.
+The platform includes supply chain management, machine-learning-based shipment delay prediction, supplier and shipment risk intelligence, automated alerts, JWT authentication, and a deployed React dashboard integrated with a hosted PostgreSQL database.
 
-Frontend development and further production-oriented validation are planned next.
+---
 
-### Automated Risk Alert Generation
-
-Industrial Sentinel includes an automated risk alert engine that analyses supplier and shipment risks and generates alerts when predefined risk thresholds are reached.
-
-**Endpoint:**
-- `POST /api/v1/risk-intelligence/generate-alerts`
-
-**Capabilities:**
-- Detects medium, high, and critical supplier risks.
-- Identifies delayed shipments and generates alerts.
-
+**FORGEIQ — Turning Supply Chain Data into Actionable Intelligence.**
